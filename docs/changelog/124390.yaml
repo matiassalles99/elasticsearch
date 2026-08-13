@@ -1,0 +1,6 @@
+pr: 124390
+summary: Report the document `_id` instead of the internal Lucene doc id in unified highlighter `max_analyzed_offset` errors
+area: Highlighting
+type: bug
+issues:
+ - 124390

@@ -48,6 +48,9 @@ public final class SearchCapabilities {
 
     private static final String HIGHLIGHT_MAX_ANALYZED_OFFSET_DEFAULT = "highlight_max_analyzed_offset_default";
 
+    /** The {@code max_analyzed_offset} highlighter error reports the document's {@code _id} instead of the internal Lucene doc id. */
+    private static final String HIGHLIGHT_MAX_ANALYZED_OFFSET_ERROR_CONTAINS_ID = "highlight_max_analyzed_offset_error_contains_id";
+
     /** {@code number_of_fragments} is bounded to reject oversized highlighter allocations. */
     private static final String HIGHLIGHT_NUMBER_OF_FRAGMENTS_BOUNDED = "highlight_number_of_fragments_bounded";
 
@@ -89,6 +92,7 @@ public final class SearchCapabilities {
         capabilities.add(KQL_QUERY_SUPPORTED);
         capabilities.add(KQL_QUERY_BOOLEAN_FIELD_QUERY_SUPPORTED);
         capabilities.add(HIGHLIGHT_MAX_ANALYZED_OFFSET_DEFAULT);
+        capabilities.add(HIGHLIGHT_MAX_ANALYZED_OFFSET_ERROR_CONTAINS_ID);
         capabilities.add(HIGHLIGHT_NUMBER_OF_FRAGMENTS_BOUNDED);
         capabilities.add(INDEX_SELECTOR_SYNTAX);
         capabilities.add(SIGNIFICANT_TERMS_BACKGROUND_FILTER_AS_SUB);

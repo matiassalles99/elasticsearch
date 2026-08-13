@@ -38,6 +38,27 @@ setup:
   - match: { error.root_cause.0.type: "illegal_argument_exception" }
 
 ---
+"Unified highlighter max_analyzed_offset error reports the document _id":
+
+  - requires:
+      test_runner_features: [capabilities]
+      capabilities:
+        - method: GET
+          path: /_search
+          capabilities: [ highlight_max_analyzed_offset_error_contains_id ]
+      reason: "the error reports the document _id instead of the internal Lucene doc id (#124390)"
+
+  - do:
+      catch: bad_request
+      search:
+          rest_total_hits_as_int: true
+          index: test1
+          body: {"query" : {"match" : {"field1" : "fox"}}, "highlight" : {"type" : "unified", "fields" : {"field1" : {}}}}
+  - match: { error.root_cause.0.type: "illegal_argument_exception" }
+  # the offending document has _id "1" (its internal Lucene doc id is 0), so the message must reference doc[1], not doc[0]
+  - match: { error.root_cause.0.reason: "/in.doc\\[1\\].index\\[test1\\]/" }
+
+---
 "Unified highlighter on a field WITHOUT OFFSETS exceeding index.highlight.max_analyzed_offset with max_analyzed_offset=20 should SUCCEED":
 
   - requires:

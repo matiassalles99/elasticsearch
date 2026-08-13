@@ -84,7 +84,12 @@ public class DefaultHighlighter implements Highlighter {
             }
             return mergeFieldValues(fieldValues, MULTIVAL_SEP_CHAR);
         };
-        Snippet[] fieldSnippets = highlighter.highlightField(hitContext.reader(), hitContext.docId(), loadFieldValues);
+        Snippet[] fieldSnippets = highlighter.highlightField(
+            hitContext.reader(),
+            hitContext.docId(),
+            hitContext.hit().getId(),
+            loadFieldValues
+        );
 
         if (fieldSnippets == null || fieldSnippets.length == 0) {
             return null;

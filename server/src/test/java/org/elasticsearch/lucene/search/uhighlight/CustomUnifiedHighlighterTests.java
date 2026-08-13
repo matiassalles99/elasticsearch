@@ -54,6 +54,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import static org.elasticsearch.lucene.search.uhighlight.CustomUnifiedHighlighter.MULTIVAL_SEP_CHAR;
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.equalTo;
 
 public class CustomUnifiedHighlighterTests extends ESTestCase {
@@ -161,7 +162,12 @@ public class CustomUnifiedHighlighterTests extends ESTestCase {
                     true,
                     true
                 );
-                final Snippet[] snippets = highlighter.highlightField(getOnlyLeafReader(reader), topDocs.scoreDocs[0].doc, () -> rawValue);
+                final Snippet[] snippets = highlighter.highlightField(
+                    getOnlyLeafReader(reader),
+                    topDocs.scoreDocs[0].doc,
+                    String.valueOf(topDocs.scoreDocs[0].doc),
+                    () -> rawValue
+                );
                 assertEquals(expectedPassages.length, snippets.length);
                 for (int i = 0; i < snippets.length; i++) {
                     assertEquals(expectedPassages[i], snippets[i].getText());
@@ -496,6 +502,61 @@ public class CustomUnifiedHighlighterTests extends ESTestCase {
             10,
             10
         );
+    }
+
+    /**
+     * The {@code max_analyzed_offset} error must reference the document's user-facing {@code _id} rather than the internal
+     * Lucene (segment-local) doc id, otherwise the offending document cannot be located. Regression test for
+     * <a href="https://github.com/elastic/elasticsearch/issues/124390">#124390</a>: here the internal doc id is {@code 0}
+     * while the reported id must be the distinct value passed by the caller.
+     */
+    public void testExceedMaxAnalyzedOffsetErrorMessageUsesDocId() throws Exception {
+        final String docId = "my-doc-id";
+        TermQuery query = new TermQuery(new Term("text", "max"));
+        Analyzer analyzer = CustomAnalyzer.builder()
+            .withTokenizer(EdgeNGramTokenizerFactory.class, "minGramSize", "1", "maxGramSize", "10")
+            .build();
+        try (Directory dir = newDirectory()) {
+            IndexWriterConfig iwc = newIndexWriterConfig(analyzer);
+            RandomIndexWriter iw = new RandomIndexWriter(random(), dir, iwc);
+            FieldType ft = new FieldType(TextField.TYPE_STORED);
+            ft.setIndexOptions(IndexOptions.DOCS_AND_FREQS_AND_POSITIONS_AND_OFFSETS);
+            ft.freeze();
+            Document doc = new Document();
+            Field field = new Field("text", "exceeds max analyzed offset", ft);
+            doc.add(field);
+            iw.addDocument(doc);
+            try (DirectoryReader reader = iw.getReader()) {
+                IndexSearcher searcher = newSearcher(reader);
+                iw.close();
+                TopDocs topDocs = searcher.search(Queries.ALL_DOCS_INSTANCE, 1, Sort.INDEXORDER);
+                assertThat(topDocs.totalHits.value(), equalTo(1L));
+                int luceneDocId = topDocs.scoreDocs[0].doc;
+                UnifiedHighlighter.Builder builder = UnifiedHighlighter.builder(searcher, analyzer);
+                builder.withBreakIterator(() -> BreakIterator.getSentenceInstance(Locale.ROOT));
+                builder.withFieldMatcher(name -> "text".equals(name));
+                builder.withFormatter(new CustomPassageFormatter("<b>", "</b>", new DefaultEncoder(), 3));
+                CustomUnifiedHighlighter highlighter = new CustomUnifiedHighlighter(
+                    builder,
+                    UnifiedHighlighter.OffsetSource.ANALYSIS,
+                    Locale.ROOT,
+                    "index",
+                    "text",
+                    query,
+                    0,
+                    1,
+                    10,
+                    QueryMaxAnalyzedOffset.create(null, 10),
+                    true,
+                    true
+                );
+                IllegalArgumentException e = expectThrows(
+                    IllegalArgumentException.class,
+                    () -> highlighter.highlightField(getOnlyLeafReader(reader), luceneDocId, docId, () -> "exceeds max analyzed offset")
+                );
+                assertThat(e.getMessage(), containsString("in doc[" + docId + "]/index[index]"));
+            }
+        }
     }
 
     public void testExceedMaxAnalyzedOffsetWithRepeatedWords() throws Exception {

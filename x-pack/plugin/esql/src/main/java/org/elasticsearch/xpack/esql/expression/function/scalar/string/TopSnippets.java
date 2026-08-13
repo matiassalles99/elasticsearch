@@ -597,7 +597,7 @@ public class TopSnippets extends EsqlScalarFunction
         IndexSearcher searcher = mi.createSearcher();
         CustomUnifiedHighlighter highlighter = buildHighlighter(searcher, analyzer, query, formatter);
         LeafReaderContext leaf = searcher.getIndexReader().leaves().getFirst();
-        Snippet[] hits = highlighter.highlightField(leaf.reader(), 0, () -> text);
+        Snippet[] hits = highlighter.highlightField(leaf.reader(), 0, "0", () -> text);
         return (hits != null && hits.length > 0) ? hits[0].getText() : text;
     }
 

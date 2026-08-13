@@ -134,8 +134,15 @@ public final class CustomUnifiedHighlighter extends UnifiedHighlighter {
 
     /**
      * Highlights the field value.
+     *
+     * @param reader the {@link LeafReader} to read the field value from
+     * @param docId the Lucene (segment-local) document id to highlight
+     * @param id the user-facing {@code _id} of the document, used only to build error messages so that a failure can be
+     *           traced back to the offending document (the Lucene {@code docId} is not meaningful to users)
+     * @param loadFieldValue supplies the field value to highlight
      */
-    public Snippet[] highlightField(LeafReader reader, int docId, CheckedSupplier<String, IOException> loadFieldValue) throws IOException {
+    public Snippet[] highlightField(LeafReader reader, int docId, String id, CheckedSupplier<String, IOException> loadFieldValue)
+        throws IOException {
         if (fieldHighlighter.getFieldOffsetStrategy() == NoOpOffsetStrategy.INSTANCE && noMatchSize == 0) {
             // If the query is such that there can't possibly be any matches then skip doing *everything*
             return EMPTY_SNIPPET;
@@ -154,7 +161,7 @@ public final class CustomUnifiedHighlighter extends UnifiedHighlighter {
                     + "] of field ["
                     + field
                     + "] in doc["
-                    + docId
+                    + id
                     + "]/index["
                     + index
                     + "] exceeds the ["

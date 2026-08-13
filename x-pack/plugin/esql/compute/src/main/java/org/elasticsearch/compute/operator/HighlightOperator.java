@@ -510,7 +510,7 @@ public class HighlightOperator extends AbstractPageMappingOperator {
     // CustomUnifiedHighlighter derives its FieldHighlighter from the query at build time and caches nothing from the
     // reader, so the constructor's per-field instances can be reused for every row and page.
     private Snippet[] highlight(LeafReader memoryIndexReader, int fieldIndex, String text) throws IOException {
-        return highlighters[fieldIndex].highlightField(memoryIndexReader, 0, () -> text);
+        return highlighters[fieldIndex].highlightField(memoryIndexReader, 0, "0", () -> text);
     }
 
     /**
